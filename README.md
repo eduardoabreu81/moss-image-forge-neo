@@ -8,7 +8,7 @@
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
 [![Gradio](https://img.shields.io/badge/Gradio-4.40.0-orange)](https://gradio.app/)
-[![Version](https://img.shields.io/badge/Version-0.1.8-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.1.9-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green.svg)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -34,6 +34,12 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 ---
 
 ## 🆕 What's New
+
+### v0.1.9 - Hex Colors Kept in Layouts
+
+- **A layout's hex colors (`#D23A2F`) are no longer cut as prompt comments** - Forge Neo's prompt comments (on by default) and sd-dynamic-prompts read `#` as the start of a comment and dropped the rest of the line, so a palette broke the layout; the extension now hands the model the layout as you wrote it, and says so in the console
+- Only a prompt that holds a layout is touched, and only when the cut was nothing but comments; any other prompt keeps Forge's own handling
+- The same fix as [Ming-Image for Forge Neo](https://github.com/eduardoabreu81/ming-image-forge-neo), where it was checked on the GPU (identical pictures with sd-dynamic-prompts on and off); here it is covered by the unit tests
 
 ### v0.1.8 - LoRAs Kept in Their Boxes
 
