@@ -126,3 +126,38 @@ class TestRestoreLayout(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestPromptComments(unittest.TestCase):
+    """Forge's prompt comments (and sd-dynamic-prompts) cut each line at "#": a palette's hex colors go. The prompt as
+    written is used instead."""
+
+    PALETTE = GUIDE.replace('"meta": ["poster"],', '"meta": ["poster"],\n    "palette": ["#1F3A5F", "#F2E8D5"],')
+
+    @staticmethod
+    def forge_comments(text):
+        import re
+
+        return re.sub(r"[^\S\n]*(\#|\/\/).*", "", text)  # modules/processing_scripts/comments.py
+
+    def test_palette_cut_by_forge_comments_comes_back(self):
+        from forge_moss.native.layout import recover_from_comments
+
+        seen = self.forge_comments(self.PALETTE)
+        self.assertNotIn("#1F3A5F", seen)
+        self.assertEqual(recover_from_comments(self.PALETTE, seen), self.PALETTE)
+
+    def test_with_dynamic_prompts_too(self):
+        from forge_moss.native.layout import recover_from_comments
+
+        written = self.PALETTE + " <lora:x:1>"
+        seen = strip(self.forge_comments(written))
+        self.assertEqual(recover_from_comments(written, seen), written)
+
+    def test_anything_else_is_kept(self):
+        from forge_moss.native.layout import recover_from_comments
+
+        written = COMPACT + " {red|blue}"
+        self.assertEqual(recover_from_comments(written, strip(COMPACT) + " red"), strip(COMPACT) + " red")
+        self.assertEqual(recover_from_comments("a #1 cat", "a"), "a")
+        self.assertEqual(recover_from_comments(COMPACT, COMPACT), COMPACT)

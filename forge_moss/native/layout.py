@@ -138,3 +138,40 @@ def restore_layout_json(text: str) -> str:
         return rebuilt + rest
     words = rest.strip(", \t\r\n")
     return f"{rebuilt} {words}" if words else rebuilt
+
+
+# "#" and "//" start a comment that runs to the end of the line, "/* */" encloses one: Forge Neo strips them
+# (Settings > "Enable comments", on by default; modules/processing_scripts/comments.py) and sd-dynamic-prompts cuts
+# at "#" too. That takes a palette's hex colors ("#D23A2F"], as MOSS Layout writes them), and any URL in a caption,
+# with the rest of their line: no rebuild can bring those back. Forge still holds the prompt as written (p.prompt),
+# so when the prompt the model would get is the layout as written less its comments (and, with sd-dynamic-prompts, its
+# braces), the layout as written is used instead. Anything else done to it (a wildcard, a variant) makes them differ,
+# and the prompt is left as it came. The same fix as the Ming-Image extension's.
+_BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+_COMMENT = re.compile(r"[^\S\n]*(#|//).*")
+_SPACES = re.compile(r"\s+")
+
+
+def _without_comments_and_braces(text: str) -> str:
+    text = _COMMENT.sub("", _BLOCK_COMMENT.sub("", text))
+    return _SPACES.sub(" ", text.replace("{", "").replace("}", "")).strip()
+
+
+def _starts_with_layout(text: str) -> bool:
+    text = text.lstrip()
+    if not text.startswith("{"):
+        return False
+    try:
+        value, _ = json.JSONDecoder().raw_decode(text)
+    except ValueError:
+        return False
+    return is_layout(value)
+
+
+def recover_from_comments(written, processed: str) -> str:
+    """processed, or the prompt as written when processed is only its layout less "#" comments (and braces)."""
+    if not isinstance(written, str) or processed == written or not _starts_with_layout(written):
+        return processed
+    if _without_comments_and_braces(written) != _without_comments_and_braces(processed):
+        return processed
+    return written

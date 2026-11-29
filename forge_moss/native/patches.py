@@ -126,6 +126,38 @@ def _hook_can_reference() -> None:
     dynamic_args.can_reference = can_reference
 
 
+def _hook_prompt_comments() -> None:
+    # a layout cut at its "#" comments (a palette's hex colors) by Forge's prompt comments or sd-dynamic-prompts: the
+    # prompt as written instead (layout.recover_from_comments). Before Forge encodes the prompts, whichever backend
+    # (this extension's or Forge Neo's own MOSS-Image) reads them
+    from modules import processing
+
+    from .layout import recover_from_comments
+
+    def wrap(cls, name, attribute, source):
+        original = getattr(cls, name, None)
+        if original is None or getattr(original, "_moss_comments", False):
+            return
+
+        @functools.wraps(original)
+        def method(self, *args, **kwargs):
+            prompts = getattr(self, attribute, None)
+            written = getattr(self, source, None)
+            if isinstance(prompts, list) and prompts:
+                sources = written if isinstance(written, list) else [written] * len(prompts)
+                fixed = [recover_from_comments(sources[min(i, len(sources) - 1)], text) for i, text in enumerate(prompts)]
+                if fixed != prompts:
+                    setattr(self, attribute, fixed)
+                    print("[MOSS-Image] layout taken as written: its # colors had been cut as prompt comments")
+            return original(self, *args, **kwargs)
+
+        method._moss_comments = True
+        setattr(cls, name, method)
+
+    wrap(processing.StableDiffusionProcessing, "setup_conds", "prompts", "prompt")
+    wrap(processing.StableDiffusionProcessingTxt2Img, "calculate_hr_conds", "hr_prompts", "hr_prompt")
+
+
 def register_callbacks() -> None:
     """Per script load: a UI reload clears script_callbacks and runs scripts/moss_image.py again."""
     from modules import script_callbacks
@@ -163,6 +195,7 @@ def apply() -> None:
     _hook_text_encoder_file()
     _hook_cond_concat()
     _hook_can_reference()
+    _hook_prompt_comments()
     try:
         _register_scheduler()
     except Exception as e:
