@@ -80,6 +80,10 @@ _rope_cache = [None, None]
 
 def _rope_rotations(rope):
     # (L, D) sin | cos table -> (1, L, 1, D / 2, 2, 2) rotation matrices, the layout of comfy-kitchen's RoPE kernels.
+    # Avoid mutating module-global cache while Dynamo is tracing (which can capture the wrong sequence length).
+    if torch.compiler.is_compiling():
+        sin, cos = rope.float().chunk(2, -1)
+        return torch.stack((cos, -sin, sin, cos), -1).unflatten(-1, (2, 2))[None, :, None]
     # Every block of a step gets the same table, so the last one is kept
     if _rope_cache[0] is not rope:
         sin, cos = rope.float().chunk(2, -1)
