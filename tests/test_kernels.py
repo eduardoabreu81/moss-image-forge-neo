@@ -69,10 +69,19 @@ class FusedKernels(unittest.TestCase):
         torch.testing.assert_close(actual, expected, atol=1e-4, rtol=1e-4)
         self.assertIsNot(actual, x)  # out of place: the skipped blocks keep their input
 
-    def test_rope_rotations_skips_global_cache_while_compiling(self):
+
+# Plain torch, no comfy-kitchen needed: runs everywhere
+class RopeRotationsCache(unittest.TestCase):
+    def setUp(self):
+        self._saved_cache = list(kernels._rope_cache)
+        kernels._rope_cache[:] = [None, None]
+
+    def tearDown(self):
+        kernels._rope_cache[:] = self._saved_cache
+
+    def test_skips_global_cache_while_compiling(self):
         short_rope = transformer.rope_table(0, 0, 5, 32, 10000.0, "cpu")
         full_rope = transformer.rope_table(3, 4, 5, 32, 10000.0, "cpu")
-        kernels._rope_cache[:] = [None, None]
         short_rot = kernels._rope_rotations(short_rope)
         self.assertIs(kernels._rope_cache[0], short_rope)
         with mock.patch("torch.compiler.is_compiling", return_value=True):

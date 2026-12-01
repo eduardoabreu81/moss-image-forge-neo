@@ -78,16 +78,20 @@ def modulated_rms_norm(norm, x, scale, shift, eps):
 _rope_cache = [None, None]
 
 
-def _rope_rotations(rope):
+def _build_rope_rotations(rope):
     # (L, D) sin | cos table -> (1, L, 1, D / 2, 2, 2) rotation matrices, the layout of comfy-kitchen's RoPE kernels.
-    # Avoid mutating module-global cache while Dynamo is tracing (which can capture the wrong sequence length).
+    sin, cos = rope.float().chunk(2, -1)
+    return torch.stack((cos, -sin, sin, cos), -1).unflatten(-1, (2, 2))[None, :, None]
+
+
+def _rope_rotations(rope):
+    # Under torch.compile the module-global cache is left alone: Dynamo would bake whichever table was cached at trace
+    # time into the graph (the text-only one of TextProjection), so the blocks would get the wrong sequence length
     if torch.compiler.is_compiling():
-        sin, cos = rope.float().chunk(2, -1)
-        return torch.stack((cos, -sin, sin, cos), -1).unflatten(-1, (2, 2))[None, :, None]
+        return _build_rope_rotations(rope)
     # Every block of a step gets the same table, so the last one is kept
     if _rope_cache[0] is not rope:
-        sin, cos = rope.float().chunk(2, -1)
-        _rope_cache[:] = rope, torch.stack((cos, -sin, sin, cos), -1).unflatten(-1, (2, 2))[None, :, None]
+        _rope_cache[:] = rope, _build_rope_rotations(rope)
     return _rope_cache[1]
 
 
