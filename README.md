@@ -8,7 +8,7 @@
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
 [![Gradio](https://img.shields.io/badge/Gradio-4.40.0-orange)](https://gradio.app/)
-[![Version](https://img.shields.io/badge/Version-0.1.10-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.2.0-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green.svg)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -35,7 +35,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
 ## 🆕 What's New
 
-### v0.1.10 - Smaller Text Encoders, Anime to Real, and a Fix for the Reference Size
+### v0.2.0 - Smaller Text Encoders, Anime to Real, and a Fix for the Reference Size
 
 - **Smaller text encoders (experimental)** - a Qwen3.5 **4B**, **2B** or **0.8B** with its adapter by [bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder) can take the place of the 9B text encoder: a text encoder of 1 to 5 GB instead of 10 GB, and less memory to hold it ([how to use it](#-smaller-text-encoders))
 - **Anime pictures turned into photos** - the [CROWN Anime2Real](https://huggingface.co/S3ckn11g0r/CROWN-MOSS-Image-Edit-Anime2Real-1to1) editing LoRA works with **[MOSS-Image] Enable Reference**, in 8 steps with the 8-step LoRA ([how to use it](#-anime-to-real))
