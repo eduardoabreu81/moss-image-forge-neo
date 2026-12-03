@@ -129,7 +129,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 ### 🎯 LoRAs per Box
 
 <p align="center"><img src=".github/images/regional_lora.jpg" alt="Two young women in jeans and t-shirts, same seed, with their faces enlarged below: with no LoRA; with a hips slider and an age slider after the layout, where both women grow old and wide-hipped; and with the hips slider in the left woman's box and the age slider in the right woman's, in one pass and one pass per LoRA, where only the left one gets wider hips and only the right one grows old" width="900"></p>
-<p align="center"><sub>Hips slider at 3 in the left box, age slider at 3 in the right box - SFT with its 8-step DMD, RTX 2070</sub></p>
+<p align="center"><sub>Hips slider at 3 in the left box, age slider at 3 in the right box - SFT with its 8-step DMD</sub></p>
 
 - Put a `<lora:...>` tag in an item's `caption` and that LoRA works only inside the item's `bbox` and on the item's own words; tags in `summary.caption` or after the layout still act on the whole picture
 - `{"label":"character","caption":"a red fox sitting <lora:my_style:1>","bbox":[-300,-480,400,-40]}` - the LoRA's trigger words can go in the same caption
@@ -139,7 +139,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 - The edges of a box are softened, so the picture stays one picture: some light or color of a LoRA can reach a little past its box
 - Plain LoRAs only: LoKr, LoHa, DoRA and the like keep acting on the whole picture, and the console says so. Off with MOSS Image Edit's reference pictures on Forge's built-in backend, and in ADetailer's crops
 - **[MOSS-Image] How a LoRA is kept in its box** has two ways:
-  - *One pass per LoRA* (the default): at every step the model runs once without the LoRAs and once more for each LoRA, with that LoRA on the whole picture, and each result is taken inside its own boxes. Each box gets its LoRA at full strength, and nothing of it reaches the other boxes - styles included: a flat anime LoRA at 2 in one woman's box made her anime while the other woman and the park stayed a photo. In the picture above the hips widened 107 px against 8 px for the other woman. Slower: about 58 s per picture with one LoRA and 74 s with two, against 42 s, on an RTX 2070 at 1024x1024 in 8 steps
+  - *One pass per LoRA* (the default): at every step the model runs once without the LoRAs and once more for each LoRA, with that LoRA on the whole picture, and each result is taken inside its own boxes. Each box gets its LoRA at full strength, and nothing of it reaches the other boxes - styles included: a flat anime LoRA at 2 in one woman's box made her anime while the other woman and the park stayed a photo. In the picture above the hips widened 107 px against 8 px for the other woman. Slower: about 58 s per picture with one LoRA and 74 s with two, against 42 s, at 1024x1024 in 8 steps
   - *In one pass*: as fast as the LoRAs on the whole picture, with the LoRA taken away outside its box inside the model. It keeps the other boxes as they are, but a LoRA comes out weaker in its own box (the hips above: 47 px), and a style LoRA at a high weight spreads over the whole picture
 - **[MOSS-Image] Words a LoRA kept in its box acts on** applies to *In one pass*: *The box's own words* (the default) keeps the rest of the picture closest to how it is without the LoRA; *The whole prompt* gives the box more of the LoRA, and lets more of it reach the rest of the picture
 - Turn it off under **Settings → Stable Diffusion → MOSS-Image → [MOSS-Image] Keep a LoRA tagged inside a layout box in that box**
@@ -158,9 +158,9 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 - In img2img, put the picture in, set **Denoising strength** to 1, and write the change as the prompt with the LoRA, for example `<lora:moss_image_edit:1>Change only the pink dress to bright red. Keep the character, face, hair, pose, background and composition unchanged.`
 - Tested with Euler, MOSS, 30 steps, CFG 4, 1024x1024, the authors' settings
 - The picture goes to the model scaled down to 512 on its long side, the default of the LoRA authors' ComfyUI node; change it under **Settings → Stable Diffusion → MOSS-Image → [MOSS-Image] Reference Maximum Side Length** - 0 means no limit: the picture goes in at the job's Width x Height
-- Works with the [8-step LoRA](#-8-step-lora) too: add both LoRAs to the prompt and use 8 steps, CFG 1 - about a minute per 1024x1024 picture on an RTX 2070
+- Works with the [8-step LoRA](#-8-step-lora) too: add both LoRAs to the prompt and use 8 steps, CFG 1 - about a minute per 1024x1024 picture
 - The LoRA was trained mostly on illustrations: on photos the change is made, but the rest of the scene is kept more loosely - the framing, the background or the object's shape can change
-- More pictures can go in through **ImageStitch Integrated** (up to 4 in all), but in our test with two the result turned into a collage, and on an 8 GB card it took about ten times longer - one picture is what works today
+- More pictures can go in through **ImageStitch Integrated** (up to 4 in all), but in our test with two the result turned into a collage, and it took about ten times longer - one picture is what works today
 - Turn the setting off for plain img2img - with it on, the img2img picture is a reference, not a starting point
 
 ### 🎎 Anime to Real
@@ -170,8 +170,8 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 - The [CROWN Anime2Real](https://huggingface.co/S3ckn11g0r/CROWN-MOSS-Image-Edit-Anime2Real-1to1) LoRA by NineCrowns redraws an anime picture as a photo, keeping the hair, outfit, pose and background
 - Put `CROWN_MOSS_Image_Edit_Anime2Real_1to1_V1_r64.safetensors` in `models/Lora`, turn on **[MOSS-Image] Enable Reference** and use img2img with **Denoising strength** at 1, as in [Image Editing](#%EF%B8%8F-image-editing)
 - Prompt: `<lora:moss_8step:1><lora:CROWN_MOSS_Image_Edit_Anime2Real_1to1_V1_r64:0.95> crown_anime2real, A2R, Convert this anime illustration into a photorealistic photo of a real person. Keep the same pose, hairstyle, expression, outfit and background.`
-- With the [8-step LoRA](#-8-step-lora): 8 steps, CFG 1, about 45 seconds per 1024x1024 picture on an RTX 2070
-- With **Reference Maximum Side Length** at 512 (the default) the person can come out a little smaller in the frame; at 768 the framing follows the picture more closely, but on an 8 GB card it takes about 9 minutes
+- With the [8-step LoRA](#-8-step-lora): 8 steps, CFG 1, about 45 seconds per 1024x1024 picture
+- With **Reference Maximum Side Length** at 512 (the default) the person can come out a little smaller in the frame; at 768 the framing follows the picture more closely, but it is much slower
 - MOSS Image Edit by chinoll is not needed for this one; on the same picture it did worse
 
 ### 🪶 Smaller Text Encoders
@@ -250,7 +250,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 7. Pick the **moss** UI preset, the checkpoint, and the text encoder and autoencoder under **VAE / Text Encoder**
 
 > [!Note]
-> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA and the editing LoRAs were tested with the INT8 SFT model on an RTX 2070 (8 GB).
+> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA and the editing LoRAs were tested with the INT8 SFT model.
 
 ---
 
