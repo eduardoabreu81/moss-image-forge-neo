@@ -212,10 +212,14 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
 ### 🚀 4-Step LoRA
 
-- The 4-step LoRA from [akhaliq](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps) works with the SFT model: pictures in 4 steps, with no negative prompt pass - use it instead of the 8-step one, not together
-- Download `lora.safetensors`, rename it to `MOSS-Image-SFT-4-steps.safetensors`, put it in `models/Lora` and add it to the prompt: `<lora:MOSS-Image-SFT-4-steps:1>`
-- Set **Sampler** to Euler, **Schedule type** to MOSS, **Steps** to 4 and **CFG** to 1
-- In our test the pictures came out coherent and the Chinese and English text was readable, a little softer than with 8 steps
+- The 4-step LoRA from [lvladikov](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA) works with the SFT model: pictures in 4 steps instead of 50, with no negative prompt pass - use it instead of the 8-step one, not together
+- Which file to download, into `models/Lora`:
+  - INT8 checkpoint: `moss_sft_4step_rank_64_lora.safetensors`
+  - BF16 checkpoint: `moss_sft_4step_rank_64_lora_comfyui.safetensors` - Forge Neo rounds away a small part of the LoRA on BF16 weights, and this file makes up for it
+- Add it to the prompt at strength 1, for example `<lora:moss_sft_4step_rank_64_lora:1>` - or use the LoRA tab as usual
+- Set **Sampler** to Euler, **Schedule type** to MOSS, **Steps** to 4 and **CFG** to 1. The MOSS schedule lands on the exact noise levels the LoRA was trained on
+- Want more detail? The same LoRA also works at 8 steps, a little slower
+- In our test the pictures came out sharp and the Chinese and English text was right and clean - clearly sharper than [akhaliq's 4-step LoRA](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps), which still works the same way if you already have it
 
 ### 🪶 INT4 Checkpoints
 
@@ -284,7 +288,8 @@ The **moss** preset sets these values; change them on the **MOSS** page of **Set
 - **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** by comfyanonymous and Comfy-Org - the Qwen3.5 implementation this port follows, and the INT8 files
 - **[Qwen3.5](https://huggingface.co/Qwen)** by the Qwen team - the text encoder
 - **[lodestones](https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd)** - the 8-step LoRA
-- **[akhaliq](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps)** - the 4-step LoRA
+- **[lvladikov](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA)** - the 4-step LoRA
+- **[akhaliq](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps)** - the first 4-step LoRA
 - **[chinoll](https://huggingface.co/chinoll/Moss-Image-Edit)** - the MOSS Image Edit LoRA and its [reference code](https://github.com/Chenkin-x/Moss-Image-Edit)
 - **[NineCrowns](https://civitai.com/models/3045473)** - the CROWN Anime2Real LoRA
 - **[bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder)** - the adapters for the smaller text encoders, inspired by [ComfyUI-ClipProj](https://github.com/nicolab28/ComfyUI-ClipProj) by nicolab28
