@@ -189,7 +189,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
 - Other Qwen3.5 files of the same size work too, INT8 or BF16 (we tested the 4B with another INT8 ConvRot build of the same model); the adapter must match the size
 - The 4B stays closest to the 9B. Simple scenes come out well with all three; text and prompts with several people drift more as the size goes down - in our poster test only the 9B spelled the title right, and the 0.8B added words of its own. All four test prompts, side by side, are in the [wiki](https://github.com/eduardoabreu81/moss-image-forge-neo/wiki/Smaller-Text-Encoders)
-- On an RTX 2070 with the [8-step LoRA](#-8-step-lora), 832x1216, a picture took about the same time with each size (37-40 seconds): the gain is the smaller download and memory, not speed
+- With the [8-step LoRA](#-8-step-lora) at 832x1216, a picture took about the same time with each size (37-40 seconds): the gain is the smaller download and memory, not speed
 - If an adapter is missing or made for another size, Forge Neo says which file to select
 - It works when **[MOSS-Image] Backend** is set to Extension (the default); Forge's built-in MOSS-Image takes only the 9B
 
@@ -250,7 +250,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 7. Pick the **moss** UI preset, the checkpoint, and the text encoder and autoencoder under **VAE / Text Encoder**
 
 > [!Note]
-> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA, the editing LoRAs and the smaller text encoders were tested with the INT8 SFT model on an RTX 2070 (8 GB).
+> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA and the editing LoRAs were tested with the INT8 SFT model on an RTX 2070 (8 GB).
 
 ---
 
