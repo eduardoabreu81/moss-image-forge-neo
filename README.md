@@ -188,7 +188,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 | 0.8B - the smallest | [qwen3.5_0.8b_int8_convrot](https://huggingface.co/PotatoForge/qwen3.5-0.8b-int8-convrot/blob/main/qwen3.5_0.8b_int8_convrot.safetensors) (1.2 GB) | [moss_qwen35_08b_to_9b_1600_train](https://github.com/bakapotatolord/moss-image-smaller-encoder/releases/download/adapter-1600-train/moss_qwen35_08b_to_9b_1600_train.safetensors) |
 
 - Other Qwen3.5 files of the same size work too, INT8 or BF16 (we tested the 4B with another INT8 ConvRot build of the same model); the adapter must match the size
-- The 4B stays closest to the 9B. Simple scenes come out well with all three; text and prompts with several people drift more as the size goes down - in our poster test only the 9B spelled the title right, and the 0.8B added words of its own
+- The 4B stays closest to the 9B. Simple scenes come out well with all three; text and prompts with several people drift more as the size goes down - in our poster test only the 9B spelled the title right, and the 0.8B added words of its own. All four test prompts, side by side, are in the [wiki](https://github.com/eduardoabreu81/moss-image-forge-neo/wiki/Smaller-Text-Encoders)
 - On an RTX 2070 with the [8-step LoRA](#-8-step-lora), 832x1216, a picture took about the same time with each size (37-40 seconds): the gain is the smaller download and memory, not speed
 - If an adapter is missing or made for another size, Forge Neo says which file to select
 - It works when **[MOSS-Image] Backend** is set to Extension (the default); Forge's built-in MOSS-Image takes only the 9B
