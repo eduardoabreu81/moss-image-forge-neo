@@ -148,6 +148,25 @@ class TestReferenceImages(unittest.TestCase):
         # never upscaled, only put on the 16 grid
         self.assertEqual(tuple(edit.fit(torch.zeros(1, 3, 100, 200), 512).shape), (1, 3, 96, 192))
 
+    def test_settings_that_change_the_reference_clear_the_cache(self):
+        # the reference is encoded with the positive prompt, whose cached conditioning Forge keys on neither setting
+        class OptionInfo:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def info(self, _):
+                return self
+
+        opts = mock.Mock(data_labels={})
+        opts.add_option.side_effect = lambda key, _: opts.data_labels.setdefault(key, None)
+        fakes = {"gradio": mock.Mock(), "modules": mock.Mock(), "modules.shared": mock.Mock(opts=opts),
+                 "modules.options": mock.Mock(OptionInfo=OptionInfo)}
+        fakes["modules"].shared = fakes["modules.shared"]
+        with mock.patch.dict("sys.modules", fakes), mock.patch.object(settings, "forge_has_built_in", return_value=False):
+            edit.register_settings()
+        changed = {c.args[0] for c in opts.onchange.call_args_list if c.args[1] is edit.clear_references}
+        self.assertEqual(changed, {edit.OPTION, edit.SIZE_OPTION})
+
 
 class TestEditLora(unittest.TestCase):
     def adapter(self, folder, alpha=32.0, rank=64, embed=True):

@@ -146,6 +146,8 @@ def register_settings() -> None:
                                                        {"minimum": 0, "maximum": 2048, "step": 16},
                                                        section=settings.SECTION, category_id=settings.CATEGORY)
                                .info(SIZE_INFO))
+        # the reference is encoded with the positive prompt, and Forge's cond cache does not know this setting
+        shared.opts.onchange(SIZE_OPTION, clear_references, call=False)
 
 
 def clear_references() -> None:
