@@ -9,10 +9,12 @@ TE_PREFIXES = ("model.language_model.", "language_model.", "model.")
 TE_KEYS = ("layers.0.linear_attn.A_log", "layers.3.self_attn.q_norm.weight", "norm.weight")
 TE_NORM = "norm.weight"
 TE_HIDDEN = 4096
+# the smaller Qwen3.5 sizes a MOSS encoder adapter makes stand in for the 9B (encoder_adapter.py): 4B, 2B, 0.8B
+SMALLER_TE_HIDDEN = (2560, 2048, 1024)
 MISSING_TE = ("MOSS-Image needs its Qwen3.5 9B text encoder: select qwen3.5_9b_int8_convrot.safetensors under "
               "VAE / Text Encoder")
-WRONG_TE = ("MOSS-Image needs the Qwen3.5 9B text encoder, and the Qwen3.5 selected under VAE / Text Encoder is "
-            "another size: select qwen3.5_9b_int8_convrot.safetensors")
+WRONG_TE = ("MOSS-Image needs the Qwen3.5 9B text encoder (or a 4B, 2B or 0.8B with its MOSS encoder adapter), and "
+            "the Qwen3.5 selected under VAE / Text Encoder is another size: select qwen3.5_9b_int8_convrot.safetensors")
 MISSING_VAE = "MOSS-Image needs the FLUX.2 autoencoder: select flux2-vae.safetensors under VAE / Text Encoder"
 
 # per-block attention settings ComfyUI stores next to the INT8 weights ({"attention": "comfy_kitchen_int8"}): a
@@ -35,9 +37,13 @@ def text_encoder_prefix(state_dict) -> str:
     prefix = next((p for p in TE_PREFIXES if all(f"{p}{k}" in state_dict for k in TE_KEYS)), None)
     if prefix is None:
         raise ValueError(MISSING_TE)
-    if shape_of(state_dict[f"{prefix}{TE_NORM}"])[0] != TE_HIDDEN:
+    if text_encoder_width(state_dict, prefix) not in (TE_HIDDEN, *SMALLER_TE_HIDDEN):
         raise ValueError(WRONG_TE)
     return prefix
+
+
+def text_encoder_width(state_dict, prefix: str) -> int:
+    return shape_of(state_dict[f"{prefix}{TE_NORM}"])[0]
 
 
 def prepare_text_encoder(state_dict: dict) -> dict:

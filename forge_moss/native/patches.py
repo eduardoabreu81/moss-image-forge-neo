@@ -10,8 +10,8 @@ from backend import loader
 from backend.nn import krea
 from huggingface_guess import detection, model_list
 
-from . import edit, model, settings, text_encoder
-from .checkpoints import check_vae, clean_transformer_state_dict, text_encoder_prefix
+from . import edit, encoder_adapter, model, settings, text_encoder
+from .checkpoints import TE_HIDDEN, check_vae, clean_transformer_state_dict, text_encoder_prefix, text_encoder_width
 from .engine import MossImageEngine
 from .transformer import MossImageDiT
 
@@ -66,26 +66,47 @@ def _hook_components() -> None:
 
 def _hook_text_encoder_file() -> None:
     # Forge sorts the files selected under VAE / Text Encoder by their keys and knows no Qwen3.5: a Qwen3.5 file goes
-    # where the MOSS-Image guess looks for its text encoder (model.clip_target)
+    # where the MOSS-Image guess looks for its text encoder (model.clip_target), and a smaller Qwen3.5's MOSS encoder
+    # adapter rides along with it under encoder_adapter.ADAPTER_PREFIX
     original = loader.replace_state_dict
 
     def replace_state_dict(sd, asd, *rest):
         # Forge Neo calls (sd, asd, guess, path), and (sd, asd, metadata, guess, path) once its GGUF update lands
         guess = rest[-2]
         if isinstance(guess, model.MossImage):
+            prefix = f"{guess.text_encoder_key_prefix[0]}{model.TEXT_ENCODER}.transformer."
+            adapter = f"{prefix}{encoder_adapter.ADAPTER_PREFIX}"
+            if encoder_adapter.is_adapter(asd):
+                for key in [k for k in sd if k.startswith(adapter)]:
+                    del sd[key]
+                sd.update({f"{adapter}{k}": v for k, v in asd.items()})
+                return sd
             try:
                 text_encoder_prefix(asd)
             except ValueError:
                 pass
             else:
-                prefix = f"{guess.text_encoder_key_prefix[0]}{model.TEXT_ENCODER}.transformer."
-                for key in [k for k in sd if k.startswith(prefix)]:
+                for key in [k for k in sd if k.startswith(prefix) and not k.startswith(adapter)]:
                     del sd[key]
                 sd.update({f"{prefix}{k}": v for k, v in asd.items()})
                 return sd
+        elif type(guess).__name__ == "MOSSImage" and _smaller_encoder_file(asd):
+            # Forge Neo's own MOSS-Image takes only the 9B (its loader asserts the width)
+            raise ValueError("[MOSS-Image] a smaller Qwen3.5 text encoder and its MOSS encoder adapter work with this "
+                             "extension's backend: set Settings > MOSS-Image > [MOSS-Image] Backend to Extension")
         return original(sd, asd, *rest)
 
     loader.replace_state_dict = replace_state_dict
+
+
+def _smaller_encoder_file(asd) -> bool:
+    if encoder_adapter.is_adapter(asd):
+        return True
+    try:
+        prefix = text_encoder_prefix(asd)
+    except ValueError:
+        return False
+    return text_encoder_width(asd, prefix) != TE_HIDDEN
 
 
 def _is_moss_image() -> bool:

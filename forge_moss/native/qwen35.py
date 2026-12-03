@@ -18,6 +18,8 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from .encoder_adapter import project
+
 L2NORM_EPS = 1e-6
 CHUNK_SIZE = 64
 
@@ -255,11 +257,14 @@ class Qwen35TextModel(nn.Module):
     """What Forge Neo's Qwen3 loader branch builds for MOSS-Image, in place of its Qwen3-8B (same call signature):
     checkpoint keys model.embed_tokens.*, model.layers.*, model.norm.*."""
 
-    def __init__(self, config_dict: dict):
+    def __init__(self, config_dict: dict, projection: dict | None = None):
         super().__init__()
         config = Qwen35Config.from_dict(config_dict)
         self.num_layers = config.num_hidden_layers
         self.model = Qwen35Transformer(config)
+        # a smaller Qwen3.5's MOSS encoder adapter (encoder_adapter.py), float32 tensors kept off the state dict so
+        # that Forge neither casts nor quantizes them
+        self.projection = projection
 
     def get_input_embeddings(self):
         return self.model.embed_tokens
@@ -273,4 +278,7 @@ class Qwen35TextModel(nn.Module):
             raise ValueError("the Qwen3.5 text encoder only gives its last hidden state")
         if embeds is None:
             embeds = self.model.embed_tokens(x)
-        return self.model(embeds.to(dtype or embeds.dtype)), None
+        hidden = self.model(embeds.to(dtype or embeds.dtype))
+        if self.projection is not None:
+            hidden = project(hidden, self.projection).to(hidden.dtype)
+        return hidden, None

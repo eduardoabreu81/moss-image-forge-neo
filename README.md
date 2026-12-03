@@ -8,7 +8,7 @@
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
 [![Gradio](https://img.shields.io/badge/Gradio-4.40.0-orange)](https://gradio.app/)
-[![Version](https://img.shields.io/badge/Version-0.1.9-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.1.10-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green.svg)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -34,6 +34,13 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 ---
 
 ## 🆕 What's New
+
+### v0.1.10 - Smaller Text Encoders, Anime to Real, and a Fix for the Reference Size
+
+- **Smaller text encoders (experimental)** - a Qwen3.5 **4B**, **2B** or **0.8B** with its adapter by [bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder) can take the place of the 9B text encoder: a text encoder of 1 to 5 GB instead of 10 GB, and less memory to hold it ([how to use it](#-smaller-text-encoders))
+- **Anime pictures turned into photos** - the [CROWN Anime2Real](https://huggingface.co/S3ckn11g0r/CROWN-MOSS-Image-Edit-Anime2Real-1to1) editing LoRA works with **[MOSS-Image] Enable Reference**, in 8 steps with the 8-step LoRA ([how to use it](#-anime-to-real))
+- **A new Reference Maximum Side Length applies right away** - changing it used to keep the picture of the last edit at its old size until the prompt changed
+- **Works with torch.compile** - a picture with text no longer stops with a shape error when the model is compiled ([#7](https://github.com/eduardoabreu81/moss-image-forge-neo/pull/7), thanks to zeydsama)
 
 ### v0.1.9 - Hex Colors Kept in Layouts
 
@@ -156,6 +163,36 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 - More pictures can go in through **ImageStitch Integrated** (up to 4 in all), but in our test with two the result turned into a collage, and on an 8 GB card it took about ten times longer - one picture is what works today
 - Turn the setting off for plain img2img - with it on, the img2img picture is a reference, not a starting point
 
+### 🎎 Anime to Real
+
+<p align="center"><img src=".github/images/anime2real.jpg" alt="An anime girl with a silver braid in a school blazer, and the same girl, pose, outfit and classroom as a photo" width="720"></p>
+
+- The [CROWN Anime2Real](https://huggingface.co/S3ckn11g0r/CROWN-MOSS-Image-Edit-Anime2Real-1to1) LoRA by NineCrowns redraws an anime picture as a photo, keeping the hair, outfit, pose and background
+- Put `CROWN_MOSS_Image_Edit_Anime2Real_1to1_V1_r64.safetensors` in `models/Lora`, turn on **[MOSS-Image] Enable Reference** and use img2img with **Denoising strength** at 1, as in [Image Editing](#%EF%B8%8F-image-editing)
+- Prompt: `<lora:moss_8step:1><lora:CROWN_MOSS_Image_Edit_Anime2Real_1to1_V1_r64:0.95> crown_anime2real, A2R, Convert this anime illustration into a photorealistic photo of a real person. Keep the same pose, hairstyle, expression, outfit and background.`
+- With the [8-step LoRA](#-8-step-lora): 8 steps, CFG 1, about 45 seconds per 1024x1024 picture on an RTX 2070
+- With **Reference Maximum Side Length** at 512 (the default) the person can come out a little smaller in the frame; at 768 the framing follows the picture more closely, but on an 8 GB card it takes about 9 minutes
+- MOSS Image Edit by chinoll is not needed for this one; on the same picture it did worse
+
+### 🪶 Smaller Text Encoders
+
+<p align="center"><img src=".github/images/smaller_encoders.jpg" alt="The same glassblower and travel poster made with the 9B text encoder and with the 4B, 2B and 0.8B ones and their adapters" width="720"></p>
+
+- *Experimental.* A smaller Qwen3.5 reads the prompt, and a small adapter by [bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder) turns what it reads into what MOSS-Image expects from the 9B. The checkpoint, the VAE, the prompt and the LoRAs stay the same
+- Put the text encoder and **its own adapter** in `models/text_encoder`, restart Forge Neo, and select both under **VAE / Text Encoder** together with `flux2-vae` (in place of the 9B):
+
+| Size | Text encoder | Adapter |
+| :--- | :--- | :--- |
+| 4B - recommended | [Qwen3.5-4B_int8_convrot](https://huggingface.co/beycanai/Qwen-LM/blob/main/Qwen3.5-4B_int8_convrot.safetensors) (4.8 GB) | [moss_qwen35_4b_to_9b_1600_train](https://github.com/bakapotatolord/moss-image-smaller-encoder/releases/download/adapter-1600-train/moss_qwen35_4b_to_9b_1600_train.safetensors) |
+| 2B | [qwen3.5_2b_bf16](https://huggingface.co/Comfy-Org/Qwen3.5/blob/main/text_encoders/qwen3.5_2b_bf16.safetensors) (4.5 GB) | [moss_qwen35_2b_to_9b_1600_train](https://github.com/bakapotatolord/moss-image-smaller-encoder/releases/download/adapter-1600-train/moss_qwen35_2b_to_9b_1600_train.safetensors) |
+| 0.8B - the smallest | [qwen3.5_0.8b_int8_convrot](https://huggingface.co/PotatoForge/qwen3.5-0.8b-int8-convrot/blob/main/qwen3.5_0.8b_int8_convrot.safetensors) (1.2 GB) | [moss_qwen35_08b_to_9b_1600_train](https://github.com/bakapotatolord/moss-image-smaller-encoder/releases/download/adapter-1600-train/moss_qwen35_08b_to_9b_1600_train.safetensors) |
+
+- Other Qwen3.5 files of the same size work too, INT8 or BF16 (we tested the 4B with another INT8 ConvRot build of the same model); the adapter must match the size
+- The 4B stays closest to the 9B. Simple scenes come out well with all three; text and prompts with several people drift more as the size goes down - in our poster test only the 9B spelled the title right, and the 0.8B added words of its own
+- On an RTX 2070 with the [8-step LoRA](#-8-step-lora), 832x1216, a picture took about the same time with each size (37-40 seconds): the gain is the smaller download and memory, not speed
+- If an adapter is missing or made for another size, Forge Neo says which file to select
+- It works when **[MOSS-Image] Backend** is set to Extension (the default); Forge's built-in MOSS-Image takes only the 9B
+
 ### 🧭 Upstream's Guidance
 
 - The negative-prompt pass of CFG leaves out block 22 of the model, as the official pipeline does by default
@@ -213,7 +250,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 7. Pick the **moss** UI preset, the checkpoint, and the text encoder and autoencoder under **VAE / Text Encoder**
 
 > [!Note]
-> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA and the editing LoRA were tested with the INT8 SFT model on an RTX 2070 (8 GB).
+> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA, the editing LoRAs and the smaller text encoders were tested with the INT8 SFT model on an RTX 2070 (8 GB).
 
 ---
 
@@ -249,6 +286,8 @@ The **moss** preset sets these values; change them on the **MOSS** page of **Set
 - **[lodestones](https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd)** - the 8-step LoRA
 - **[akhaliq](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps)** - the 4-step LoRA
 - **[chinoll](https://huggingface.co/chinoll/Moss-Image-Edit)** - the MOSS Image Edit LoRA and its [reference code](https://github.com/Chenkin-x/Moss-Image-Edit)
+- **[NineCrowns](https://civitai.com/models/3045473)** - the CROWN Anime2Real LoRA
+- **[bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder)** - the adapters for the smaller text encoders, inspired by [ComfyUI-ClipProj](https://github.com/nicolab28/ComfyUI-ClipProj) by nicolab28
 - **[Transformers](https://github.com/huggingface/transformers)** by Hugging Face - the Qwen3.5 reference
 - **[SillySilk](https://github.com/SillySilk/Forge-Neo-Silk-Custom)** - MOSS Regional LoRA, the approach the LoRAs per box follow ([discussion](https://github.com/Haoming02/sd-webui-forge-classic/discussions/1645))
 

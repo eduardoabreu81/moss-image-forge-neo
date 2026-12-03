@@ -152,7 +152,7 @@ class TestRealCheckpoint(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "needs its Qwen3.5 9B"):
             checkpoints.prepare_text_encoder(qwen3vl)
         smaller = dict(self.header)
-        smaller["model.language_model.norm.weight"] = {"dtype": "BF16", "shape": [2560]}
+        smaller["model.language_model.norm.weight"] = {"dtype": "BF16", "shape": [3072]}
         with self.assertRaisesRegex(ValueError, "another size"):
             checkpoints.prepare_text_encoder(smaller)
 
