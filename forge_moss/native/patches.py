@@ -184,6 +184,12 @@ def register_callbacks() -> None:
     from modules import script_callbacks
 
     script_callbacks.on_cfg_denoiser(edit.on_cfg_denoiser, name="moss_image_edit")
+    try:
+        from . import presets
+
+        presets.hook()  # Forge Neo's preset registry
+    except Exception as e:
+        logger.warning(f"[MOSS-Image] could not add the moss UI preset: {e}")
 
 
 def _register_scheduler() -> None:
