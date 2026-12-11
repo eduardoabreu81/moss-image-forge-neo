@@ -91,7 +91,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
 - **MOSS-Image in Forge Neo** - OpenMOSS's SFT and Base models, with their Qwen3.5 9B text encoder
 - **Image-to-image** and **layouts by boxes** - put things where you want them with a JSON layout in the prompt
-- **moss** UI preset and **MOSS** schedule - upstream's settings, ready to generate
+- **MOSS** schedule, and a **moss** UI preset with upstream's settings on a Forge Neo without a MOSS-Image preset of its own
 - **Upstream's guidance** - the negative pass skips block 22, as the official pipeline does, with a setting to change it
 
 ---
@@ -251,7 +251,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 | FLUX.2 autoencoder | `flux2-vae` | `models/VAE` |
 
 6. Restart Forge Neo, so the new text encoder shows up in the list
-7. Pick the **moss** UI preset, the checkpoint, and the text encoder and autoencoder under **VAE / Text Encoder**
+7. Pick the **Moss-Image** UI preset (**moss** on an older Forge Neo), the checkpoint, and the text encoder and autoencoder under **VAE / Text Encoder**
 
 > [!Note]
 > Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA and the editing LoRAs were tested with the INT8 SFT model.
@@ -264,7 +264,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 | :--- | :--- | :--- | :--- |
 | Euler | MOSS | 50 | 3 |
 
-The **moss** preset sets these values; change them on the **MOSS** page of **Settings** and the preset keeps yours. Leave the **negative prompt** empty with the SFT model; with the Base model, the user guide suggests `nsfw, worst quality, bad anatomy, watermark, jpeg artifact`. Use sides that are a multiple of 16.
+A newer Forge Neo has a **Moss-Image** preset of its own (Heun, Linear Quadratic, 30 steps, CFG 5): to start from the values above, set them on that preset in Forge's **Presets Editor**, or save them there as a new preset. On an older Forge Neo the **moss** preset sets these values; change them on the **MOSS** page of **Settings** and the preset keeps yours. Leave the **negative prompt** empty with the SFT model; with the Base model, the user guide suggests `nsfw, worst quality, bad anatomy, watermark, jpeg artifact`. Use sides that are a multiple of 16.
 
 ---
 
