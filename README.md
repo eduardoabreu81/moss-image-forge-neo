@@ -38,7 +38,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 ### v0.3.0 - Forge Neo's New Presets
 
 - **Works with Forge Neo's new UI presets** - after Forge Neo's [presets update](https://github.com/Haoming02/sd-webui-forge-classic/pull/1680) the extension stayed disabled; it now loads on the new Forge Neo and on older ones
-- **Forge's own Moss-Image preset** - the new Forge Neo has a **Moss-Image** preset of its own (Heun, Linear Quadratic, 30 steps, CFG 5), which the extension leaves as it is: to start from upstream's values (Euler, MOSS, 50 steps, CFG 3), set them on it in Forge's **Presets Editor** or save them there as a new preset. On an older Forge Neo the **moss** preset works as before
+- **Forge's own Moss-Image preset** - the new Forge Neo has a **Moss-Image** preset of its own (Heun, Linear Quadratic, 30 steps, CFG 5), which the extension leaves as it is: to start from upstream's values (Euler, MOSS, 50 steps, CFG 3), set them on it in Forge's **Preset Editor** or save them there as a new preset. On an older Forge Neo the **moss** preset works as before
 - **Turbo 8 steps suggestion for Model Profiles** - with [Model Profiles](https://github.com/eduardoabreu81/sd-model-profiles-neo) installed, a **Turbo 8 steps** profile is suggested for the 8-step LoRA: Euler, MOSS, 8 steps, CFG 1 and `<lora:moss_8step:1>`
 
 ### v0.2.0 - Smaller Text Encoders, Anime to Real, and a Fix for the Reference Size
@@ -270,7 +270,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 | :--- | :--- | :--- | :--- |
 | Euler | MOSS | 50 | 3 |
 
-A newer Forge Neo has a **Moss-Image** preset of its own (Heun, Linear Quadratic, 30 steps, CFG 5): to start from the values above, set them on that preset in Forge's **Presets Editor**, or save them there as a new preset. On an older Forge Neo the **moss** preset sets these values; change them on the **MOSS** page of **Settings** and the preset keeps yours. Leave the **negative prompt** empty with the SFT model; with the Base model, the user guide suggests `nsfw, worst quality, bad anatomy, watermark, jpeg artifact`. Use sides that are a multiple of 16.
+A newer Forge Neo has a **Moss-Image** preset of its own (Heun, Linear Quadratic, 30 steps, CFG 5): to start from the values above, set them on that preset in Forge's **Preset Editor**, or save them there as a new preset. On an older Forge Neo the **moss** preset sets these values; change them on the **MOSS** page of **Settings** and the preset keeps yours. Leave the **negative prompt** empty with the SFT model; with the Base model, the user guide suggests `nsfw, worst quality, bad anatomy, watermark, jpeg artifact`. Use sides that are a multiple of 16.
 
 ---
 
