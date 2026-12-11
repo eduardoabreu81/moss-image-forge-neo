@@ -166,6 +166,11 @@ class TestLoad(unittest.TestCase):
         with forge_stubs.forge_operations():
             plain = qwen35.Qwen35TextModel(tiny).eval()
             projected = qwen35.Qwen35TextModel(tiny, projection=adapter).eval()
+        # the layers leave their weights uninitialized, as Forge's do (a checkpoint fills them): fill them here, or
+        # the memory an earlier test freed can hold NaN and the comparison fails
+        with torch.no_grad():
+            for parameter in plain.parameters():
+                parameter.normal_(0.0, 0.02)
         projected.load_state_dict(plain.state_dict())
         ids = torch.tensor([[1, 5, 9, 2]])
         with torch.no_grad():
