@@ -198,7 +198,7 @@ The extension also runs on **[reForge](https://github.com/Panchovix/stable-diffu
 <p align="center"><img src=".github/images/reforge_regional.jpg" alt="Two young women in jeans and t-shirts on reForge, same seed: with no LoRA; with a hips slider and an age slider on the whole picture, where both grow old; and with the hips slider in the left box and the age slider in the right one, where only the left woman gets wider hips and only the right one grows old" width="900"></p>
 <p align="center"><sub>reForge, SFT INT8 with the 8-step DMD LoRA, one pass per LoRA - RTX 2070</sub></p>
 
-The extension's own text encoder handling stays on Forge Neo: the [smaller text encoders](#-smaller-text-encoders) and their adapters need the 9B on reForge, and the negative-pass block skipping is reForge's **Skip Layer Guidance** there.
+Two things stay Forge Neo only: the [smaller text encoders](#-smaller-text-encoders) with their adapters (reForge takes the 9B), and the negative-pass block skipping, which is reForge's own **Skip Layer Guidance** there.
 
 ---
 
