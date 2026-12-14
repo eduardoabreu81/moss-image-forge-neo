@@ -152,7 +152,8 @@ class TestPromptComments(unittest.TestCase):
 
         written = self.PALETTE + " <lora:x:1>"
         seen = strip(self.forge_comments(written))
-        self.assertEqual(recover_from_comments(written, seen), written)
+        # the text engine never gets an extra network tag: Forge has taken it out of the prompt already
+        self.assertEqual(recover_from_comments(written, seen), self.PALETTE + " ")
 
     def test_anything_else_is_kept(self):
         from forge_moss.native.layout import recover_from_comments

@@ -28,6 +28,12 @@ class TestRepair(unittest.TestCase):
         self.assertEqual(reforge.repair(COLORS, cut), COLORS)
         self.assertEqual(reforge.repair(COLORS, strip(cut)), COLORS)  # sd-dynamic-prompts too
 
+    def test_colors_with_a_lora_in_the_prompt(self):
+        # the 8-step LoRA on the line before the layout: Forge takes the tag out before the repair sees the prompt
+        written = "<lora:moss_8step:1>\n" + COLORS
+        processed = "\n" + COLORS.split("#", 1)[0]
+        self.assertEqual(reforge.repair(written, processed).strip(), COLORS)
+
     def test_anything_else_left_alone(self):
         for written, processed in (("a red fox", "a red fox"), ("a {red|blue} fox", "a blue fox"), (None, "a fox"), (COMPACT, None)):
             self.assertEqual(reforge.repair(written, processed), processed)

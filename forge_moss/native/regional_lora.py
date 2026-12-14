@@ -4,10 +4,11 @@
 # the linear layers its file touches are wrapped to take its contribution away everywhere else. Everything is a swap
 # undone by release(); no Forge file and no class is changed, only this model's own module instances.
 #
-# Both backends: this extension's DiT (forge_moss.native.transformer) and Forge Neo's built-in one
-# (backend.nn.moss_image), which take the same LoRA keys and run the same [image | text] sequence. The text encoders
-# differ in how they read the prompt (this extension rebuilds a brace-stripped layout; Forge's unescapes \( and \)),
-# and each one's tokens are found the way it reads it.
+# Three backends: this extension's DiT (forge_moss.native.transformer), Forge Neo's built-in one
+# (backend.nn.moss_image) and reForge's (ComfyUI's comfy.ldm.moss_image), which take the same LoRA keys and run the same
+# [image | text] sequence. The text encoders differ in how they read the prompt (this extension rebuilds a
+# brace-stripped layout; Forge's unescapes \( and \); reForge's takes it as it is, the layout already made whole by
+# forge_moss/reforge.py), and each one's tokens are found the way it reads it.
 
 import logging
 import os
@@ -22,7 +23,10 @@ from . import regional, settings
 logger = logging.getLogger("forge_moss")
 
 INFOTEXT = "MOSS regional LoRA"
-EXTENSION, NATIVE = "extension", "native"
+EXTENSION, NATIVE, REFORGE = "extension", "native", "reforge"
+REFORGE_FAMILY = "MOSSImage"
+# the chat template reForge's MOSS-Image tokenizer puts the prompt in (comfy/text_encoders/moss_image.py)
+REFORGE_TEMPLATE = "<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n<think>\n"
 UNCOND = 1  # backend.sampling.sampling_function.UNCOND
 # the DiT methods that run MOSS Image Edit's reference images through the blocks: this extension's, Forge's
 REFERENCE_BRANCHES = ("reference_kv", "preprocess_refs")
@@ -80,6 +84,8 @@ def _warn_once(key: str, message: str) -> None:
 def backend_of(model) -> str | None:
     if getattr(model, "is_moss_image", False):
         return EXTENSION
+    if getattr(getattr(model, "family", None), "name", None) == REFORGE_FAMILY and hasattr(model, "forge_objects"):
+        return REFORGE
     if type(model).__name__ == "MOSSImage" and hasattr(model, "text_processing_engine_qwen"):
         return NATIVE
     return None
@@ -142,6 +148,9 @@ def encoded(model, backend: str, prompt: str):
         return regional.parse_items(body), len(ids), lambda spans: regional.token_spans(
             offsets, [(prefix + a, prefix + b) for a, b in spans])
 
+    if backend == REFORGE:
+        return _encoded_reforge(model, stripped)
+
     # Forge's built-in engine reads the prompt as it comes: a layout sd-dynamic-prompts stripped keeps no braces, so
     # its items are found on the layout rebuilt and placed back on the text the model reads (only braces differ)
     engine = model.text_processing_engine_qwen
@@ -200,7 +209,41 @@ def collect(model, backend: str, prompts, width: int, height: int) -> tuple[dict
 # ---- the LoRAs' low-rank layers ----
 
 
+def _encoded_reforge(model, stripped: str):
+    """reForge reads the prompt as it is (its "literal" text route), with the layout already made whole by the
+    extension's MOSS-Image script, in its tokenizer's chat template: the tokens are located on that text with the fast
+    tokenizer underneath, and only when they are exactly the ones reForge's tokenizer makes."""
+    from .layout import restore_layout_json
+
+    body = restore_layout_json(stripped.strip())
+    tokenizer = model.forge_objects.clip.tokenizer
+    inner = getattr(tokenizer, getattr(tokenizer, "clip", ""), None)
+    fast = getattr(inner, "tokenizer", None)
+    if fast is None or not getattr(fast, "is_fast", False):
+        _warn_once("tokens", "regional LoRA: reForge's tokenizer reports no token offsets; the LoRAs stay global")
+        return None
+    made = tokenizer.tokenize_with_weights(body)
+    chunks = next(iter(made.values())) if made else []
+    ids = [token[0] for chunk in chunks for token in chunk]
+    encoding = fast(REFORGE_TEMPLATE.format(body.strip()), add_special_tokens=False, return_offsets_mapping=True)
+    if list(encoding["input_ids"]) != ids:
+        _warn_once("tokens", "regional LoRA: the prompt's tokens could not be located; the LoRAs stay global")
+        return None
+    prefix = REFORGE_TEMPLATE.index("{}")
+    offsets = encoding["offset_mapping"]
+    return regional.parse_items(body), len(ids), lambda spans: regional.token_spans(
+        offsets, [(prefix + a, prefix + b) for a, b in spans])
+
+
+def _on_reforge() -> bool:
+    return state.backend == REFORGE or "modules_forge.family_hints" in sys.modules and "backend.patcher.lora" not in sys.modules
+
+
 def _key_map(unet_model) -> dict:
+    if _on_reforge():
+        import comfy.lora
+
+        return comfy.lora.model_lora_keys_unet(unet_model, {})
     # the key map sd_forge_lora uses, with this extension's aliases (lora.py wraps it)
     networks = sys.modules.get("networks")
     keys = getattr(networks, "model_lora_keys_unet", None)
@@ -224,14 +267,23 @@ def lowrank_layers(filename: str, unet_model) -> tuple[dict[str, regional.LowRan
     key = (filename, os.path.getmtime(filename), type(dit).__name__, fused)
     if key in _LOWRANK:
         return _LOWRANK[key]
-    from backend.patcher.lora import load_lora
-    from backend.state_dict import state_dict_prefix_replace
-    from backend.utils import load_torch_file
+    if _on_reforge():
+        import comfy.lora
+        import comfy.utils
 
-    sd = load_torch_file(filename, safe_load=True)
-    if any(k.startswith("lora_unet__") for k in sd):
-        sd = state_dict_prefix_replace(sd, {"lora_unet__": "lora_unet_"})
-    patches = load_lora(sd, _key_map(unet_model))
+        sd = comfy.utils.load_torch_file(filename, safe_load=True)
+        if any(k.startswith("lora_unet__") for k in sd):
+            sd = {("lora_unet_" + k[len("lora_unet__"):] if k.startswith("lora_unet__") else k): v for k, v in sd.items()}
+        patches = comfy.lora.load_lora(sd, _key_map(unet_model), log_missing=False)
+    else:
+        from backend.patcher.lora import load_lora
+        from backend.state_dict import state_dict_prefix_replace
+        from backend.utils import load_torch_file
+
+        sd = load_torch_file(filename, safe_load=True)
+        if any(k.startswith("lora_unet__") for k in sd):
+            sd = state_dict_prefix_replace(sd, {"lora_unet__": "lora_unet_"})
+        patches = load_lora(sd, _key_map(unet_model))
     if isinstance(patches, tuple):  # (patch_dict, unmatched) in some Forge versions
         patches = patches[0]
     pieces: dict[str, list] = {}
@@ -319,6 +371,12 @@ def _references_in_sequence() -> bool:
         "index", "index_timestep_zero", None)
 
 
+def _reforge_references_in_sequence(kwargs) -> bool:
+    """reForge's DiT puts reference images in the sequence with the "index" methods and when it could not precompute
+    their keys and values (ref_latents given); with Moss-Image-Edit's method they attend through ref_kv instead."""
+    return state.backend == REFORGE and bool(kwargs.get("ref_latents"))
+
+
 def _set_weights(x, context, transformer_options) -> None:
     b, _, h, w = x.shape
     text_len = context.shape[1]
@@ -342,7 +400,7 @@ def _dit_forward(original):
         options = kwargs.get("transformer_options", args[1] if len(args) > 1 else None)
         if not state.specs or context is None or x.dim() != 4:
             return original(x, timestep, *args, **kwargs)
-        if _references_in_sequence():
+        if _references_in_sequence() or _reforge_references_in_sequence(kwargs):
             _warn_once("refs", "regional LoRA is off while reference images are in the sequence")
             state.weights_key, state.weights = None, None
             return original(x, timestep, *args, **kwargs)
@@ -467,6 +525,14 @@ def _hook_input_act(backend: str) -> None:
 
         _originals["kernels"] = original
         kernels._forge_linear_input_act = _input_act(original, eager)
+    elif backend == REFORGE:
+        import comfy.ops
+
+        def eager(x, input_act, act_weight=None, act_eps=0.0, *args, **kwargs):
+            return comfy.ops._eager_input_act(x, input_act, act_weight, act_eps)
+
+        _originals["reforge"] = comfy.ops.linear_input_act
+        comfy.ops.linear_input_act = _input_act(comfy.ops.linear_input_act, eager)
     else:
         from backend.nn import moss_image
         from backend.operations_mixed_precision import _eager_input_act
@@ -487,6 +553,10 @@ def _unhook_input_act() -> None:
         from backend.nn import moss_image
 
         moss_image.linear_input_act = _originals.pop("native")
+    if "reforge" in _originals:
+        import comfy.ops
+
+        comfy.ops.linear_input_act = _originals.pop("reforge")
 
 
 def patch(dit, specs: list[Spec], layouts: dict[int, Layout], backend: str, device=None, dtype=None) -> None:
@@ -565,6 +635,7 @@ def prepare(p) -> None:
         return
     if getattr(p, "_ad_inner", False):  # ADetailer's crops: the boxes no longer line up
         return
+    state.backend = backend  # the LoRA files are read the backend's way (lowrank_layers), before patch() keeps it
     hires = getattr(p, "is_hr_pass", False)
     source = p.all_hr_prompts if hires and getattr(p, "all_hr_prompts", None) else p.all_prompts
     start = p.iteration * p.batch_size
@@ -578,10 +649,15 @@ def prepare(p) -> None:
         specs = build_specs(layouts, global_names, unet.model)
         if not specs:
             return
-        from backend import memory_management
+        if backend == REFORGE:
+            import comfy.model_management
 
-        patch(unet.model.diffusion_model, specs, layouts, backend, memory_management.get_torch_device(),
-              getattr(unet.model, "computation_dtype", None))
+            device, dtype = comfy.model_management.get_torch_device(), unet.model.get_dtype_inference()
+        else:
+            from backend import memory_management
+
+            device, dtype = memory_management.get_torch_device(), getattr(unet.model, "computation_dtype", None)
+        patch(unet.model.diffusion_model, specs, layouts, backend, device, dtype)
         state.all_text = settings.regional_lora_all_text()
         state.multipass = settings.regional_lora_per_lora_pass()
         p.extra_generation_params[INFOTEXT] = (describe(specs) + ("; one pass per LoRA" if state.multipass else "")

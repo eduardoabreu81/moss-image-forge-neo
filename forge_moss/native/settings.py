@@ -129,18 +129,20 @@ def uncond_skip_layers(depth: int) -> frozenset[int]:
     return parse(text, depth)
 
 
-def register() -> None:
+def register(regional_only: bool = False) -> None:
+    """The extension's settings; regional_only on reForge, which runs MOSS-Image itself (its Skip Layer Guidance takes
+    the place of the negative-pass block skipping, and there is no backend to pick)."""
     from modules import shared
     from modules.options import OptionInfo
 
-    if forge_has_built_in() and BACKEND_OPTION not in shared.opts.data_labels:
+    if not regional_only and forge_has_built_in() and BACKEND_OPTION not in shared.opts.data_labels:
         import gradio as gr
 
         shared.opts.add_option(BACKEND_OPTION, OptionInfo(EXTENSION, BACKEND_LABEL, gr.Radio,
                                                           {"choices": (EXTENSION, BUILT_IN)},
                                                           onchange=_reload_moss_model, section=SECTION,
                                                           category_id=CATEGORY).info(BACKEND_INFO))
-    if OPTION not in shared.opts.data_labels:
+    if not regional_only and OPTION not in shared.opts.data_labels:
         shared.opts.add_option(OPTION, OptionInfo(DEFAULT, LABEL, section=SECTION, category_id=CATEGORY,
                                                   infotext="MOSS skip").info(INFO))
     if REGIONAL_OPTION not in shared.opts.data_labels:

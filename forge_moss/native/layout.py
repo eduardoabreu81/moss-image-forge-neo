@@ -147,6 +147,9 @@ def restore_layout_json(text: str) -> str:
 # so when the prompt the model would get is the layout as written less its comments (and, with sd-dynamic-prompts, its
 # braces), the layout as written is used instead. Anything else done to it (a wildcard, a variant) makes them differ,
 # and the prompt is left as it came. The same fix as the Ming-Image extension's.
+# Forge takes the extra network tags (<lora:...>) out of the prompt before the text engine, as modules/extra_networks.py
+# finds them: the layout as written is compared, and given back, without them
+_NETWORK = re.compile(r"<(\w+):([^>]+)>")
 _BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 _COMMENT = re.compile(r"[^\S\n]*(#|//).*")
 _SPACES = re.compile(r"\s+")
@@ -169,9 +172,13 @@ def _starts_with_layout(text: str) -> bool:
 
 
 def recover_from_comments(written, processed: str) -> str:
-    """processed, or the prompt as written when processed is only its layout less "#" comments (and braces)."""
-    if not isinstance(written, str) or processed == written or not _starts_with_layout(written):
+    """processed, or the prompt as written (less its extra network tags, which Forge has already read) when processed
+    is only its layout less "#" comments (and braces)."""
+    if not isinstance(written, str):
         return processed
-    if _without_comments_and_braces(written) != _without_comments_and_braces(processed):
+    written = _NETWORK.sub("", written)
+    if processed == written or not _starts_with_layout(written):
+        return processed
+    if _without_comments_and_braces(written) != _without_comments_and_braces(_NETWORK.sub("", processed)):
         return processed
     return written

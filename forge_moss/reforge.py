@@ -5,6 +5,8 @@
 #     "#" colors (forge_moss/native/layout.py), which Forge Neo repairs before encoding and reForge has no place for;
 #   - the "MOSS" schedule type, upstream's exact sigma grid (forge_moss/native/scheduler.py), which the 4-step LoRA
 #     was trained on: reForge's schedule types are ComfyUI's, and none of them snaps to the training sigmas.
+#   - LoRAs kept in their layout boxes: a <lora:...> tag inside one item of a layout acts only inside its box and on
+#     its words (forge_moss/native/regional_lora.py, whose reForge backend wraps ComfyUI's MOSS-Image DiT).
 # All in memory, before any model loads; no reForge file is edited.
 
 TAG = "[MOSS-Image]"
@@ -126,7 +128,18 @@ def mark_verified() -> None:
     feature_gate.VERIFIED_THIRD_PARTY = entries
 
 
+def register_settings() -> None:
+    """Settings > Stable Diffusion > MOSS-Image: the LoRAs kept in their layout boxes (regional_lora.py)."""
+    from modules import script_callbacks
+
+    from .native import settings
+
+    script_callbacks.on_ui_settings(lambda: settings.register(regional_only=True))
+
+
 def apply() -> None:
     mark_verified()
     register_scheduler()
-    print(f"{TAG} reForge: the MOSS schedule type, and layout prompts kept whole with sd-dynamic-prompts and # colors")
+    register_settings()
+    print(f"{TAG} reForge: the MOSS schedule type, layout prompts kept whole with sd-dynamic-prompts and # colors, "
+          "and LoRAs kept in their layout boxes")
