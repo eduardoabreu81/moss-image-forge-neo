@@ -7,18 +7,19 @@
 <div align="center">
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
-[![Gradio](https://img.shields.io/badge/Gradio-4.40.0-orange)](https://gradio.app/)
+[![reForge](https://img.shields.io/badge/reForge-Gradio_6-blue)](https://github.com/Panchovix/stable-diffusion-webui-reForge)
+[![Gradio](https://img.shields.io/badge/Gradio-4.40_%7C_6-orange)](https://gradio.app/)
 [![Version](https://img.shields.io/badge/Version-0.3.0-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green.svg)](LICENSE)
 
-> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
+> **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo) and [reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)**
 
 </div>
 
 Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT)** inside Forge Neo, using the checkpoint, preset and Generate button you already know - text-to-image with sharp text in English and Chinese, image-to-image, and layouts placed with boxes in the prompt.
 
 > [!Important]
-> This extension requires an up-to-date **Forge Neo** (the `neo` branch). On an older version it stays disabled and tells you so in the console - Forge Neo itself keeps working as usual.
+> This extension requires an up-to-date **Forge Neo** (the `neo` branch) or **reForge**. On an older version it stays disabled and tells you so in the console - the WebUI itself keeps working as usual. On reForge it adds what reForge's own MOSS-Image lacks: see [reForge](#-reforge).
 
 ---
 
@@ -26,6 +27,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
 - [What's New](#-whats-new)
 - [Features](#-features)
+- [reForge](#-reforge)
 - [Installation](#-installation)
 - [Recommended Settings](#%EF%B8%8F-recommended-settings)
 - [Tips](#-tips)
@@ -185,9 +187,24 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/moss-image-f
 
 ---
 
+## 🔁 reForge
+
+The extension also runs on **[reForge](https://github.com/Panchovix/stable-diffusion-webui-reForge)** (Panchovix, Gradio 6), which loads MOSS-Image itself on ComfyUI's code, with LoRAs, Skip Layer Guidance and MOSS Image Edit references (its **Reference images** field). There the extension adds only what reForge lacks, without changing any reForge file:
+
+- **The MOSS schedule type** - upstream's exact sigma grid, which the [4-step LoRA](#-4-step-lora) was trained on
+- **Layout prompts kept whole** - with sd-dynamic-prompts on, and with a palette's `#` colors in the layout, which reForge always reads as prompt comments. A `#` comment runs to the end of its line: put LoRA tags before the layout or on a line of their own
+- **[LoRAs per box](#-loras-per-box)** - a `<lora:...>` in an item's caption acts only inside its box, with the same settings under **Settings → MOSS-Image**
+
+<p align="center"><img src=".github/images/reforge_regional.jpg" alt="Two young women in jeans and t-shirts on reForge, same seed: with no LoRA; with a hips slider and an age slider on the whole picture, where both grow old; and with the hips slider in the left box and the age slider in the right one, where only the left woman gets wider hips and only the right one grows old" width="900"></p>
+<p align="center"><sub>reForge, SFT INT8 with the 8-step DMD LoRA, one pass per LoRA - RTX 2070</sub></p>
+
+The extension's own text encoder handling stays on Forge Neo: the [smaller text encoders](#-smaller-text-encoders) and their adapters need the 9B on reForge, and the negative-pass block skipping is reForge's **Skip Layer Guidance** there.
+
+---
+
 ## 📦 Installation
 
-1. Open Forge Neo WebUI
+1. Open Forge Neo or reForge
 2. Go to **Extensions** → **Install from URL**
 3. Paste: `https://github.com/eduardoabreu81/moss-image-forge-neo`
 4. Click **Install** and restart the WebUI
