@@ -1,7 +1,7 @@
 # MOSS-Image support — reForge
 # The layout prompt made whole on reForge (braces stripped by sd-dynamic-prompts, # colors cut as prompt comments),
-# the MOSS schedule type in reForge's list and in ComfyUI's table, and the scripts kept out of the "not verified"
-# notice. reForge's modules are stand-ins: the CPU tests run without it.
+# and the MOSS schedule type in reForge's list and in ComfyUI's table. reForge's modules are stand-ins: the CPU tests
+# run without it.
 
 import dataclasses
 import sys
@@ -114,25 +114,6 @@ class TestScheduler(unittest.TestCase):
             reforge.register_scheduler()
             self.assertEqual([x.label for x in fake.sd_schedulers.schedulers], ["Simple"])
             self.assertIn("moss", fake.samplers.SCHEDULER_HANDLERS)  # still there for an API call that names it
-
-
-class TestVerified(unittest.TestCase):
-    def test_both_scripts_once(self):
-        gate = types.SimpleNamespace(VERIFIED_THIRD_PARTY=(("cads*", "*"),))
-        package = types.ModuleType("modules_forge")
-        package.feature_gate = gate
-        saved = {name: sys.modules.get(name) for name in ("modules_forge", "modules_forge.feature_gate")}
-        sys.modules.update({"modules_forge": package, "modules_forge.feature_gate": gate})
-        try:
-            reforge.mark_verified()
-            reforge.mark_verified()
-        finally:
-            for name, module in saved.items():
-                if module is None:
-                    sys.modules.pop(name, None)
-                else:
-                    sys.modules[name] = module
-        self.assertEqual(gate.VERIFIED_THIRD_PARTY, (("cads*", "*"), ("moss-image", "*"), ("moss-image regional lora", "*")))
 
 
 if __name__ == "__main__":

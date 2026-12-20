@@ -12,7 +12,6 @@
 TAG = "[MOSS-Image]"
 FAMILY = "MOSSImage"
 SCRIPT_TITLE = "MOSS-Image"  # the title of the extension's script on reForge, as reForge lists it
-SCRIPT_TITLES = (SCRIPT_TITLE, "MOSS-Image Regional LoRA")
 
 
 def available() -> bool:
@@ -113,21 +112,6 @@ def is_moss(p) -> bool:
     return getattr(getattr(getattr(p, "sd_model", None), "family", None), "name", None) == FAMILY
 
 
-def mark_verified() -> None:
-    """The extension's scripts in reForge's list of verified third-party scripts, for every family: they act on
-    MOSS-Image only, so reForge's "not verified with third-party scripts" notice need not name them."""
-    try:
-        from modules_forge import feature_gate
-    except Exception:
-        return
-    entries = tuple(getattr(feature_gate, "VERIFIED_THIRD_PARTY", None) or ())
-    for title in SCRIPT_TITLES:
-        pattern = title.lower()
-        if all(entry[0] != pattern for entry in entries):
-            entries += ((pattern, "*"),)
-    feature_gate.VERIFIED_THIRD_PARTY = entries
-
-
 def register_settings() -> None:
     """Settings > Stable Diffusion > MOSS-Image: the LoRAs kept in their layout boxes (regional_lora.py)."""
     from modules import script_callbacks
@@ -138,7 +122,6 @@ def register_settings() -> None:
 
 
 def apply() -> None:
-    mark_verified()
     register_scheduler()
     register_settings()
     print(f"{TAG} reForge: the MOSS schedule type, layout prompts kept whole with sd-dynamic-prompts and # colors, "
