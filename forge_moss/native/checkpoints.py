@@ -16,6 +16,13 @@ MISSING_TE = ("MOSS-Image needs its Qwen3.5 9B text encoder: select qwen3.5_9b_i
 WRONG_TE = ("MOSS-Image needs the Qwen3.5 9B text encoder (or a 4B, 2B or 0.8B with its MOSS encoder adapter), and "
             "the Qwen3.5 selected under VAE / Text Encoder is another size: select qwen3.5_9b_int8_convrot.safetensors")
 MISSING_VAE = "MOSS-Image needs the FLUX.2 autoencoder: select flux2-vae.safetensors under VAE / Text Encoder"
+WRONG_VAE = ("MOSS-Image needs the FLUX.2 autoencoder, and the VAE selected under VAE / Text Encoder is another one "
+             "(FLUX.1, Qwen-Image or Wan, for example): select flux2-vae.safetensors instead")
+# the FLUX.2 autoencoder's first decoder conv takes its 32 latent channels; Forge's FLUX.2 loader branch reads this key
+# to tell the small decoder apart. FLUX.1's autoencoder has the key with 16 channels, the Qwen-Image / Wan ones
+# (Anima's) name it decoder.conv1
+VAE_KEY = "decoder.conv_in.weight"
+VAE_LATENT_CHANNELS = 32
 
 # per-block attention settings ComfyUI stores next to the INT8 weights ({"attention": "comfy_kitchen_int8"}): a
 # ComfyUI kernel choice, not a weight. rope.bands is upstream's RoPE frequency buffer, a constant the DiT derives
@@ -55,8 +62,14 @@ def prepare_text_encoder(state_dict: dict) -> dict:
 
 
 def check_vae(state_dict) -> None:
+    """The user-facing error when the file selected under VAE / Text Encoder is not the FLUX.2 autoencoder."""
     if not isinstance(state_dict, dict) or len(state_dict) <= 16:
         raise ValueError(MISSING_VAE)
+    if VAE_KEY not in state_dict:
+        raise ValueError(WRONG_VAE)
+    shape = shape_of(state_dict[VAE_KEY])
+    if len(shape) != 4 or shape[1] != VAE_LATENT_CHANNELS:
+        raise ValueError(WRONG_VAE)
 
 
 def clean_transformer_state_dict(state_dict) -> None:

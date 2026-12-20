@@ -187,7 +187,7 @@ Full version history: [Changelog](https://github.com/eduardoabreu81/moss-image-f
 
 - Changes no Forge Neo file - remove the extension and everything is as it was
 - Checks your Forge Neo at startup and stays disabled if something it needs is missing
-- Tells you which file is missing under **VAE / Text Encoder** instead of failing with a generic error
+- Tells you which file is missing or wrong under **VAE / Text Encoder** (no autoencoder, or one that is not FLUX.2's, such as Anima's) instead of failing with a generic error
 - Other models are not affected
 
 ---
